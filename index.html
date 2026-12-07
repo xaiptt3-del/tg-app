@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>InfoSec Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #ffffff);
+      --text: var(--tg-theme-text-color, #111111);
+      --hint: var(--tg-theme-hint-color, #7d7d7d);
+      --card: var(--tg-theme-secondary-bg-color, #f1f1f4);
+      --btn: var(--tg-theme-button-color, #2481cc);
+      --btn-text: var(--tg-theme-button-text-color, #ffffff);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; font-family: system-ui, -apple-system, sans-serif;
+           background: var(--bg); color: var(--text); }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .sub { color: var(--hint); font-size: 14px; margin-bottom: 16px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .card { background: var(--card); border-radius: 12px; padding: 14px 10px; text-align: center;
+            font-size: 15px; border: 2px solid transparent; cursor: pointer; }
+    .card .ic { font-size: 26px; display: block; margin-bottom: 6px; }
+    .card.sel { border-color: var(--btn); }
+    #info { margin-top: 16px; background: var(--card); border-radius: 12px; padding: 14px;
+            font-size: 14px; line-height: 1.45; min-height: 60px; }
+    button { width: 100%; margin-top: 16px; padding: 14px; border: 0; border-radius: 12px;
+             background: var(--btn); color: var(--btn-text); font-size: 16px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1 id="hello">Привет!</h1>
+  <div class="sub">Обучающий мини-апп по информационной безопасности</div>
+
+  <div class="grid" id="grid"></div>
+  <div id="info">Выберите раздел, чтобы увидеть описание.</div>
+  <button id="send" style="display:none">Открыть в боте</button>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+    if (user) document.getElementById('hello').textContent = 'Привет, ' + user.first_name + '!';
+
+    const SECTIONS = [
+      { key: 'sqli', ic: '💉', name: 'SQL-инъекции', desc: 'Как данные пользователя попадают в SQL-запрос и как от этого защищаться: параметризованные запросы, ORM, least privilege.' },
+      { key: 'xss', ic: '🧬', name: 'XSS', desc: 'Внедрение скриптов на страницу. Защита: экранирование вывода, CSP, HttpOnly-куки.' },
+      { key: 'rce', ic: '⚡', name: 'RCE', desc: 'Удалённое выполнение кода. Защита: не передавать ввод в shell/eval, песочницы, обновления.' },
+      { key: 'lfi_rfi', ic: '📁', name: 'LFI / RFI', desc: 'Подключение чужих файлов через параметры пути. Защита: белые списки, запрет удалённых include.' },
+      { key: 'auth_bypass', ic: '🔑', name: 'Обход аутентификации', desc: 'Слабые сессии, токены и логика входа. Защита: MFA, надёжные сессии, проверка на сервере.' },
+      { key: 'ssrf', ic: '🌐', name: 'SSRF', desc: 'Сервер делает запросы по адресу от пользователя. Защита: allowlist хостов, изоляция сети.' },
+      { key: 'idor', ic: '🔢', name: 'IDOR', desc: 'Доступ к чужим объектам по ID. Защита: проверка прав на каждый запрос.' },
+      { key: 'geoint', ic: '🌍', name: 'ГеоИнт (EXIF)', desc: 'Метаданные фото: устройство, время, GPS. Отправьте снимок боту файлом, а не сжатым фото.' },
+    ];
+
+    const grid = document.getElementById('grid');
+    const info = document.getElementById('info');
+    const send = document.getElementById('send');
+    let selected = null;
+
+    SECTIONS.forEach(s => {
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.innerHTML = '<span class="ic">' + s.ic + '</span>' + s.name;
+      el.onclick = () => {
+        document.querySelectorAll('.card').forEach(c => c.classList.remove('sel'));
+        el.classList.add('sel');
+        selected = s;
+        info.textContent = s.desc;
+        send.style.display = 'block';
+        if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+      };
+      grid.appendChild(el);
+    });
+
+    send.onclick = () => {
+      if (!selected) return;
+      // Работает, если апп открыт reply-кнопкой бота (/app)
+      tg.sendData(JSON.stringify({ action: 'open_section', key: selected.key }));
+    };
+  </script>
+</body>
+</html>
